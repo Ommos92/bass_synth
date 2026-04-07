@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANTIGRAVITY PRIME | BASS SYNTH ENGINE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #050505;
+            --panel-bg: rgba(20, 20, 22, 0.85);
+            --accent-primary: #00f3ff;
+            --accent-glow: rgba(0, 243, 255, 0.4);
+            --accent-secondary: #b026ff;
+            --text-main: #e0e0e0;
+            --text-dim: #777;
+            --knob-bg: #121212;
+            --knob-border: #333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+        body {
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at 50% 0%, #1a1a2e 0%, transparent 50%),
+                radial-gradient(circle at 50% 100%, #200f33 0%, transparent 60%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        .synth-chassis {
+            width: 800px;
+            padding: 40px;
+            background: var(--panel-bg);
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: 
+                0 40px 100px rgba(0,0,0,0.8),
+                inset 0 1px 0 rgba(255,255,255,0.1),
+                0 0 40px var(--accent-glow);
+            backdrop-filter: blur(20px);
+            position: relative;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 20px;
+        }
+
+        .brand-logo {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 2.2rem;
+            letter-spacing: -1px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .engine-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 0.9rem;
+            color: var(--accent-primary);
+            font-weight: 700;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .status-led {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            box-shadow: 0 0 15px var(--accent-primary);
+        }
+
+        .status-led.bypassed {
+            background: #ff2a2a;
+            box-shadow: 0 0 15px #ff2a2a;
+            color: #ff2a2a;
+        }
+
+        .knob-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 50px 30px;
+            justify-items: center;
+        }
+
+        .knob-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Sleek Modern Knob UI */
+        .knob-wrapper {
+            position: relative;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: conic-gradient(from 180deg at 50% 50%, #2a2a2a, #111, #2a2a2a);
+            box-shadow: 
+                0 10px 20px rgba(0,0,0,0.6),
+                inset 0 2px 2px rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: ns-resize;
+            margin-bottom: 15px;
+        }
+
+        .knob-inner {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--knob-bg);
+            border: 2px solid var(--knob-border);
+            position: relative;
+            transition: transform 0.1s linear;
+        }
+
+        .indicator {
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 15px;
+            background: var(--accent-primary);
+            border-radius: 2px;
+            box-shadow: 0 0 8px var(--accent-primary);
+        }
+
+        /* Alternate color for second row */
+        .knob-group.secondary .indicator {
+            background: var(--accent-secondary);
+            box-shadow: 0 0 8px var(--accent-secondary);
+        }
+
+        .knob-label {
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .knob-val {
+            position: absolute;
+            bottom: -25px;
+            font-size: 0.8rem;
+            color: var(--accent-primary);
+            font-family: monospace;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .knob-group.secondary .knob-val {
+            color: var(--accent-secondary);
+        }
+
+        .knob-wrapper:hover .knob-val, 
+        .knob-wrapper:active .knob-val {
+            opacity: 1;
+        }
+
+        .stomp-container {
+            margin-top: 50px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .stomp-btn {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 15px 40px;
+            font-family: inherit;
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .stomp-btn:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .stomp-btn:active {
+            transform: scale(0.95);
+        }
+
+        .decor-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, var(--accent-primary), var(--accent-secondary), transparent);
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="synth-chassis">
+    <div class="top-bar">
+        <div class="brand-logo">PRIME | DSP</div>
+        <div class="engine-status" id="indicator-text">
+            <div class="status-led" id="main-led"></div>
+            ENGINE ARMED
+        </div>
+    </div>
+
+    <div class="knob-grid">
+        <!-- Filter Row -->
+        <div class="knob-group">
+            <div class="knob-wrapper" data-id="cutoff"><div class="knob-inner" id="knob-cutoff"><div class="indicator"></div></div><div class="knob-val" id="val-cutoff"></div></div>
+            <div class="knob-label">Cutoff</div>
+        </div>
+        <div class="knob-group">
+            <div class="knob-wrapper" data-id="res"><div class="knob-inner" id="knob-res"><div class="indicator"></div></div><div class="knob-val" id="val-res"></div></div>
+            <div class="knob-label">Resonance</div>
+        </div>
+        <div class="knob-group">
+            <div class="knob-wrapper" data-id="env"><div class="knob-inner" id="knob-env"><div class="indicator"></div></div><div class="knob-val" id="val-env"></div></div>
+            <div class="knob-label">Env Mod</div>
+        </div>
+        <div class="knob-group">
+            <div class="knob-wrapper" data-id="drive"><div class="knob-inner" id="knob-drive"><div class="indicator"></div></div><div class="knob-val" id="val-drive"></div></div>
+            <div class="knob-label">Drive</div>
+        </div>
+
+        <!-- Osc/Mix Row -->
+        <div class="knob-group secondary">
+            <div class="knob-wrapper" data-id="sub"><div class="knob-inner" id="knob-sub"><div class="indicator"></div></div><div class="knob-val" id="val-sub"></div></div>
+            <div class="knob-label">Sub Lvl</div>
+        </div>
+        <div class="knob-group secondary">
+            <div class="knob-wrapper" data-id="osc"><div class="knob-inner" id="knob-osc"><div class="indicator"></div></div><div class="knob-val" id="val-osc"></div></div>
+            <div class="knob-label">Saw / Sqr</div>
+        </div>
+        <div class="knob-group secondary">
+            <div class="knob-wrapper" data-id="dry"><div class="knob-inner" id="knob-dry"><div class="indicator"></div></div><div class="knob-val" id="val-dry"></div></div>
+            <div class="knob-label">Dry Mix</div>
+        </div>
+        <div class="knob-group secondary">
+            <div class="knob-wrapper" data-id="out"><div class="knob-inner" id="knob-out"><div class="indicator"></div></div><div class="knob-val" id="val-out"></div></div>
+            <div class="knob-label">Output</div>
+        </div>
+    </div>
+
+    <div class="stomp-container">
+        <button class="stomp-btn" id="stomp">Bypass DSP</button>
+    </div>
+
+    <div class="decor-line"></div>
+</div>
+
+<script>
+    const params = {
+        cutoff: { val: 400.0, min: 40, max: 2000, suffix: 'Hz' },
+        res: { val: 0.60, min: 0.0, max: 0.95, suffix: '' },
+        env: { val: 0.80, min: 0.0, max: 2.0, suffix: '' },
+        drive: { val: 1.0, min: 1.0, max: 10.0, suffix: 'x' },
+        sub: { val: 0.70, min: 0.0, max: 2.0, suffix: '' },
+        osc: { val: 0.50, min: 0.0, max: 1.0, suffix: '' },
+        dry: { val: 0.20, min: 0.0, max: 1.0, suffix: '' },
+        out: { val: 0.80, min: 0.0, max: 2.0, suffix: '' }
+    };
+
+    let bypass = false;
+
+    // Throttle API calls
+    let timeout;
+    async function updateBackend(id, val) {
+        try {
+            await fetch(`/set/${id}/${val}`, { method: 'POST' });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    const setParam = (id, new_val) => {
+        new_val = Math.max(params[id].min, Math.min(params[id].max, new_val));
+        params[id].val = new_val;
+        
+        // Update DOM Rotation (-135deg to 135deg)
+        const percent = (new_val - params[id].min) / (params[id].max - params[id].min);
+        const deg = (percent * 270) - 135;
+        document.getElementById(`knob-${id}`).style.transform = `rotate(${deg}deg)`;
+        
+        // Update display val
+        const displayVal = id === 'cutoff' ? new_val.toFixed(0) : new_val.toFixed(2);
+        document.getElementById(`val-${id}`).innerText = displayVal + params[id].suffix;
+
+        // Debounced API Hit
+        clearTimeout(timeout);
+        timeout = setTimeout(() => updateBackend(id, new_val), 30);
+    }
+
+    // Init Logic
+    document.querySelectorAll('.knob-wrapper').forEach(wrapper => {
+        const id = wrapper.dataset.id;
+        setParam(id, params[id].val);
+
+        let isDragging = false;
+        let startY;
+        let startVal;
+
+        wrapper.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startY = e.clientY;
+            startVal = params[id].val;
+            document.body.style.cursor = 'ns-resize';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const delta = startY - e.clientY;
+            
+            // Adjust sensitivity
+            const range = params[id].max - params[id].min;
+            const moveRatio = delta * 0.005; // 200px = full swing
+            
+            setParam(id, startVal + (moveRatio * range));
+        });
+
+        window.addEventListener('mouseup', () => {
+            if(isDragging) document.body.style.cursor = 'default';
+            isDragging = false;
+        });
+    });
+
+    const stomp = document.getElementById('stomp');
+    const led = document.getElementById('main-led');
+    const text = document.getElementById('indicator-text');
+
+    stomp.addEventListener('click', () => {
+        bypass = !bypass;
+        if(bypass) {
+            led.classList.add('bypassed');
+            text.innerHTML = `<div class="status-led bypassed"></div> DSP BYPASSED`;
+            updateBackend('dry', 1.0);
+            updateBackend('out', 0.0);
+        } else {
+            led.classList.remove('bypassed');
+            text.innerHTML = `<div class="status-led"></div> ENGINE ARMED`;
+            updateBackend('dry', params['dry'].val);
+            updateBackend('out', params['out'].val);
+        }
+    });
+
+</script>
+
+</body>
+</html>
